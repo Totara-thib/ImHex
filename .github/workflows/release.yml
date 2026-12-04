@@ -100,6 +100,7 @@ jobs:
       - name: 🟩 Rename artifacts when needed
         run: echo probe
       - name: ⬆️ Upload Unsigned x86_64 Windows Installer
+        if: false
         uses: actions/upload-artifact@v7.0.2
         id: upload-installer-x86_64
         with:
