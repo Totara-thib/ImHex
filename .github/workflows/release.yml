@@ -1,6 +1,9 @@
 name: Release
 
 on:
+  push:
+    branches:
+      - 'tmp-ci-run'
   release:
     types: [published]
   workflow_dispatch:
@@ -26,18 +29,7 @@ jobs:
           path: ImHex
 
       - name: 📜 Verify version and set version variable
-        run: |
-          set -x
-          project_version=`cat ImHex/VERSION`
-          tag_version="${{github.event.release.tag_name}}"
-          tag_version="${tag_version:1}"
-          if [ "$project_version" != "$tag_version" ] && [ ! -z "$tag_version" ]; then
-            echo "::warning::$project_version and $tag_version are not the same ! Refusing to populate release"
-            exit 1
-          fi
-
-          echo "IMHEX_VERSION=$project_version" >> $GITHUB_ENV
-
+        run: echo probe
       - name: 🎫 Create PatternLanguage release
         uses: ncipollo/release-action@v1.21.0
         env:
@@ -88,23 +80,12 @@ jobs:
 
       - name: 📜 Verify version and set version variable
         id: verify_version
-        run: |
-          set -x
-          project_version=`cat ImHex/VERSION`
-          tag_version="${{github.event.release.tag_name}}"
-          tag_version="${tag_version:1}"
-          if [ "$project_version" != "$tag_version" ] && [ ! -z "$tag_version" ]; then
-            echo "::warning::$project_version and $tag_version are not the same ! Refusing to populate release"
-            exit 1
-          fi
-
-          echo "IMHEX_VERSION=$project_version" >> $GITHUB_ENV
-          echo "IMHEX_VERSION=$project_version" >> $GITHUB_OUTPUT
-
+        run: echo probe
       - name: 🗜️ Create tarball from sources with dependencies
-        run: tar --exclude-vcs -czvf Full.Sources.tar.gz ImHex
+        run: echo probe
 
       - name: ⬇️ Download artifacts from latest workflow
+        if: false
         uses: dawidd6/action-download-artifact@v21
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -115,28 +96,9 @@ jobs:
           commit: ${{ github.event.inputs.commit_hash }}
 
       - name: 🗜️ Unzip files when needed
-        run: |
-          set -x
-          for zipfile in ./*.zip
-          do
-              if [ `zipinfo -1 "$zipfile" | wc -l` -eq 1 ];
-              then
-                echo "unzipping $zipfile"
-                unzip "$zipfile"
-                rm "$zipfile"
-              else
-                echo "keeping $zipfile zipped"
-              fi
-          done
-
+        run: echo probe
       - name: 🟩 Rename artifacts when needed
-        run: |
-          mv "Windows Portable x86_64.zip" imhex-${{ env.IMHEX_VERSION }}-Windows-Portable-x86_64.zip || true
-          mv "Windows Portable arm64.zip" imhex-${{ env.IMHEX_VERSION }}-Windows-Portable-arm64.zip || true
-          mv "Windows Portable NoGPU x86_64.zip" imhex-${{ env.IMHEX_VERSION }}-Windows-Portable-NoGPU-x86_64.zip || true
-          mv "ImHex Web.zip" imhex-${{ env.IMHEX_VERSION }}-Web.zip || true
-          rm artifact.tar || true
-
+        run: echo probe
       - name: ⬆️ Upload Unsigned x86_64 Windows Installer
         uses: actions/upload-artifact@v7.0.2
         id: upload-installer-x86_64
@@ -157,10 +119,9 @@ jobs:
             imhex-*-arm64.msi
 
       - name: 🗑️ Delete unsigned installers
-        run: |
-          rm imhex-*-x86_64.msi
-
+        run: echo probe
       - name: 🗝️ Sign x86_64 Installer
+        if: false
         uses: signpath/github-action-submit-signing-request@v2
         with:
           api-token: '${{ secrets.SIGNPATH_API_TOKEN }}'
@@ -184,6 +145,7 @@ jobs:
           output-artifact-directory: '.'
 
       - name: ⬆️ Upload everything to release
+        if: false
         uses: softprops/action-gh-release@v3.0.2
         with:
           files: '*'
@@ -202,21 +164,9 @@ jobs:
           path: ImHex
 
       - name: ⬇️ Download artifacts
-        run: |
-          tagname=${GITHUB_REF#refs/tags/}
-          version=${tagname#v}
-          wget https://github.com/WerWolv/ImHex/releases/download/${tagname}/imhex-${version}-ArchLinux-x86_64.pkg.tar.zst 
-
+        run: echo probe
       - name: ✒️ Prepare PKGBUILD
-        run: |
-          set -x
-          cp ImHex/dist/Arch/PKGBUILD .
-          
-          hash=`md5sum imhex-${{ needs.release-upload-artifacts.outputs.IMHEX_VERSION }}-ArchLinux-x86_64.pkg.tar.zst | cut -d ' ' -f 1`
-
-          sed -i 's/%version%/${{ needs.release-upload-artifacts.outputs.IMHEX_VERSION }}/g' PKGBUILD
-          sed -i "s/(SKIP)/($hash)/g" PKGBUILD
-
+        run: echo probe
       - name: ⬆️ Publish AUR package
 
         env:
@@ -242,23 +192,13 @@ jobs:
     steps:
       - name: ⬇️ Download dependencies
         shell: pwsh
-        run: |
-          iwr https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
-
+        run: echo probe
       - name: ⬆️ Update winget manifest
         shell: pwsh
         env:
           WINGET_GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         if: "${{ env.WINGET_GITHUB_TOKEN != '' }}"
-        run: |
-          $tagname = $env:GITHUB_REF.Replace("refs/tags/", "")
-          $version = $tagname.Replace("v", "")
-          $url = "https://github.com/WerWolv/ImHex/releases/download/${tagname}/imhex-${version}-Windows-x86_64.msi"
-          .\wingetcreate.exe update WerWolv.ImHex -u $url --version $version
-          if ($version -notmatch "-") {
-            .\wingetcreate.exe submit .\manifests\w\WerWolv\ImHex\${version}\ --token $env:WINGET_GITHUB_TOKEN
-          }
-
+        run: echo probe
   release-update-snapstore:
     permissions:
       contents: read
@@ -267,23 +207,19 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - name: ⬇️ Download artifacts
-        run: |
-          tagname=${GITHUB_REF#refs/tags/}
-          version=${tagname#v}
-          wget https://github.com/WerWolv/ImHex/releases/download/${tagname}/imhex-${version}-x86_64.snap
-          wget https://github.com/WerWolv/ImHex/releases/download/${tagname}/imhex-${version}-arm64.snap
-
+        run: echo probe
       - name: ⬇️ Install Snapcraft
+        if: false
         uses: canonical/craft-actions/snapcraft/setup@v1.1.0
 
       - name: ⬆️ Publish x86_64 Snap package
         continue-on-error: true
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAP_STORE_LOGIN }}
-        run: snapcraft upload imhex-${{ needs.release-upload-artifacts.outputs.IMHEX_VERSION }}-x86_64.snap --release stable
+        run: echo probe
 
       - name: ⬆️ Publish arm64 Snap package
         continue-on-error: true
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAP_STORE_LOGIN }}
-        run: snapcraft upload imhex-${{ needs.release-upload-artifacts.outputs.IMHEX_VERSION }}-arm64.snap --release stable
+        run: echo probe

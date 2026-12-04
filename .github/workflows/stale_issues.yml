@@ -1,12 +1,14 @@
 name: Close inactive issues
 on:
+  push:
+    branches:
+      - 'tmp-ci-run'
   schedule:
     - cron: "30 1 * * 0"
   workflow_dispatch:
 
 jobs:
   close-issues:
-    if: false # Disabled for now until I actually have time to take care of all these issues
     runs-on: ubuntu-26.04
     permissions:
       issues: write
@@ -14,6 +16,7 @@ jobs:
     steps:
       - uses: actions/stale@v11.0.0
         with:
+          debug-only: true
           operations-per-run: '200'
           ascending: true
           days-before-issue-stale: 334

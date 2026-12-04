@@ -4,6 +4,9 @@
 name: Download cache key
 
 on:
+  push:
+    branches:
+      - 'tmp-ci-run'
   workflow_dispatch:
     inputs:
       cache_key:
@@ -26,16 +29,7 @@ jobs:
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          VERSION=$(gh api repos/$GITHUB_REPOSITORY/actions/caches \
-          --jq "
-            .actions_caches[]
-            | select(.ref == \"refs/heads/$GITHUB_REF_NAME\")
-            | select(.key == \"${{ github.event.inputs.cache_key }}\")
-            | .version
-          ")
-          echo "version=$VERSION" | tee $GITHUB_OUTPUT
-
+        run: echo probe
       - name: Restore cache
         uses: iTrooz/cache/restore@restore_with_version
         with:
